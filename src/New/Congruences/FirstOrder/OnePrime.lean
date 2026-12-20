@@ -1,6 +1,8 @@
 module
 
+import Lib.General.Groups.ProfiniteCharacters
 public import Lib.Weil.Unramified.HeckeGL
+public import TauCeti.Algebra.Group.Units.UnitOrOne
 public import Lib.LocalGL.Iwahori.ParahoricStructure
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LineHyperplane.Transfer
 
@@ -41,19 +43,17 @@ section Residue
 
 variable {E : Type} [Field E] [NumberField E] {w : FinPlace E}
 
-open scoped Classical in
 /-- The reduction of a unit of `O_w` as a unit of the residue field, and `1` for the other elements
 of `E_w`. -/
 noncomputable def residueUnit (x : LocField w) : (ResField w)ˣ :=
-  if h : IsUnit (residueOrZero x) then h.unit else 1
+  Units.unitOrOne (residueOrZero x)
 
 /-- A unit `x` of the residue field `ResField w` that is the reduction of a local integer
 `y : LocInt w` equals `residueUnit z`, where `z : LocField w` is `y` seen in `E_w`. -/
 lemma eq_residueUnit {x : (ResField w)ˣ} {y : LocInt w} {z : LocField w}
     (hx : x = residue (LocInt w) y) (hy : (y : LocField w) = z) : x = residueUnit z := by
   have x_eq : (x : ResField w) = residueOrZero z := by rw [hx, ← hy, residueOrZero_coe]
-  rw [residueUnit, dite_eq_left (by simp [← x_eq])]
-  exact Units.ext x_eq
+  rw [residueUnit, ← x_eq, Units.unitOrOne_val]
 
 /-- The reduction of `g ∈ GL_N(O_w)` lies in a subgroup `H` if and only if `g` lies in the open
 subgroup `residuePreimage P H hP`, for any property `P` that describes the preimage of `H`. -/
@@ -113,12 +113,8 @@ units to `ℤ/m` that sends `z` to `1`. -/
 lemma exists_residue_log {m : ℕ} (hm : m ∣ w.q - 1) {z : (ResField w)ˣ}
     (hz : ∀ x : (ResField w)ˣ, x ∈ Subgroup.zpowers z) :
     ∃ ind : (ResField w)ˣ →* Multiplicative (ZMod m), ind z = .ofAdd 1 := by
-  have order_z : orderOf z = w.q - 1 := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers hz, Nat.card_units, card_ResField]
-  have order_dvd : orderOf (Multiplicative.ofAdd (1 : ZMod m)) ∣ orderOf z := by
-    rwa [order_z, orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one]
-  exact ⟨monoidHomOfForallMemZpowers hz order_dvd,
-    monoidHomOfForallMemZpowers_apply_gen hz order_dvd⟩
+  apply exists_zmod_log_of_dvd_orderOf hz
+  rwa [orderOf_eq_card_of_forall_mem_zpowers hz, Nat.card_units, card_ResField]
 
 end Residue
 
