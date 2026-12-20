@@ -329,10 +329,9 @@ open Matrix TauCeti stdLattice Complex Fock ReproducingModel
 variable {E : Type*} [Field E] [CMType E] [WeilData E]
   {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ}
   {n₁ : Type*} [Fintype n₁] [DecidableEq n₁] {s₁ : n₁ → ℤˣ}
-  {σ : ℂ →+* ℂ} [RingHomIsometric σ]
+  {σ : ℂ →+* ℂ}
   (D : CoordChange E σ s₁ s) {V : Space E n s} {V₁ : Space E n₁ s₁}
 
-omit [RingHomIsometric σ] in
 /-- A change of coordinates φ with twist σ keeps the adelic bicharacter up to σ: σ(β₁(φx,
 φy)) = β(x, y), where β₁ and β belong to the signs `s₁` and `s`. -/
 lemma beta_phi :
@@ -344,7 +343,6 @@ lemma beta_phi :
     stdLattice.finHeisenberg_apply,
     apply_adelicSum, beta_realEquiv, selfDualAddChar_finEquiv]
 
-omit [RingHomIsometric σ] in
 /-- A change of coordinates keeps the vacuum function: e(φx) = e(x) for e = `New.vacuumFn`. -/
 lemma vacuumFn_apply : ∀ x : n → 𝔸 E, vacuumFn (D.φ x) = vacuumFn x := by
   -- `D.finEquiv` keeps the lattice and changes the sign of `x*x`, so it conjugates the finite
@@ -363,20 +361,17 @@ private lemma adelicSum_equiv_zero_fst {m : Type*} [Fintype m] [DecidableEq m] (
     (z : m → 𝔸f E) : (adelicSum E r).equiv (0, z) = finVec z := by
   aesop (add simp adelicSum)
 
-omit [RingHomIsometric σ] in
 lemma apply_finVec (x : n → 𝔸f E) : D.φ (finVec x) = finVec (D.finEquiv x) := by
   -- `apply_adelicSum` at a vector with zero real part; `realEquiv` keeps `0`.
   rw [← adelicSum_equiv_zero_fst s x, D.apply_adelicSum, map_zero, adelicSum_equiv_zero_fst]
 
 /-! ### Transport of data -/
 
+variable [RingHomIsometric σ]
+
 /-- For a change of coordinates φ with twist σ, the continuous σ-semilinear map from 𝒮(V₁) to
 𝒮(V) sending the coefficient function c to σ∘c∘φ. -/
 def map : 𝒮 V₁ →SL[σ] 𝒮 V := transport vacuumMeasure vacuumMeasure D.beta_phi D.vacuumFn_apply
-
-omit [RingHomIsometric σ] in
-private lemma phi_sub (a b : n → 𝔸 E) : D.φ (a - b) = D.φ a - D.φ b :=
-  eq_sub_of_add_eq ((D.φ.map_add (a - b) b).symm.trans (congrArg D.φ (sub_add_cancel a b)))
 
 private lemma map_val (f : 𝒮 V₁) (z : n → 𝔸 E) :
     (D.map (V := V) f).val z = σ (f.val (D.φ z)) := transport_apply ..
@@ -400,7 +395,7 @@ image of f, for all x and f. -/
 lemma map_rho (x : n → 𝔸 E) (f : 𝒮 V₁) : D.map (V₁.ϱ (D.φ x) f) = V.ϱ x (D.map f) := by
   -- At a point `z` both sides are `β x z` times `σ` of the value of `f` at `D.φ (z - x)`.
   refine Subtype.ext (funext fun z ↦ ?_)
-  rw [map_val, rho_val, rho_val, map_val, map_mul, D.beta_phi, D.phi_sub]
+  rw [map_val, rho_val, rho_val, map_val, map_mul, D.beta_phi, map_sub D.φ]
 
 /-- For a change of adelic coordinates `D` from signs `s₁` to signs `s` (a map φ = A × B that keeps
 the Heisenberg bicharacter β up to `σ`, where A keeps the Gaussian and B keeps Ô^n), the induced map
@@ -444,13 +439,31 @@ lemma map_omega {g : G E s} {g₁ : G E s₁}
   have h_val : (D.map (V := V) f).val y = σ (f.val (D.φ y)) := map_val ..
   dsimp only
   rw [smul_eq_adeleMatrix_mulVec, smul_eq_adeleMatrix_mulVec, map_mul, map_mul, h_val,
-    ← h_phi_mulVec y, D.beta_phi, ← D.phi_sub, h_vac]
+    ← h_phi_mulVec y, D.beta_phi, ← map_sub D.φ, h_vac]
 
 /-- For a change of coordinates with archimedean part A and twist σ, the continuous σ-semilinear
 map from the Fock space of signs s₁ to that of signs s sending v to σ∘v∘A. -/
 def realMap :
     fockSpace (realSigns E s₁) →SL[σ] fockSpace (realSigns E s) :=
   transport (normalizedVolume _) (normalizedVolume _) D.beta_realEquiv D.vac_realEquiv
+
+omit [RingHomIsometric σ] in
+/-- For a real vector `y`, `D.φ` carries `(adelicSum E s).equiv (y, 0)` to
+`(adelicSum E s₁).equiv (D.realEquiv y, 0)`. -/
+private lemma apply_adelicSum_real (y : NumberField.InfinitePlace E × n → ℂ) :
+    (adelicSum E s₁).equiv (D.realEquiv y, 0) = D.φ ((adelicSum E s).equiv (y, 0)) := by
+  have h_zero : D.finEquiv 0 = 0 := D.finEquiv.toAddEquiv.map_zero
+  rw [D.apply_adelicSum (y, 0), h_zero]
+
+/-- For a real vector `y`, `f : 𝒮 V₁`, and `x : n → 𝔸 E`, twisting the value at `D.φ x` of
+`V₁.ϱ ((adelicSum E s₁).equiv (D.realEquiv y, 0)) f` by `σ` gives the value at `x` of
+`V.ϱ ((adelicSum E s).equiv (y, 0)) (D.map f)`. -/
+private lemma map_rho_adelicSum_real (y : NumberField.InfinitePlace E × n → ℂ) (f : 𝒮 V₁)
+    (x : n → 𝔸 E) :
+    σ ((V₁.ϱ ((adelicSum E s₁).equiv (D.realEquiv y, 0)) f).val (D.φ x)) =
+      (V.ϱ ((adelicSum E s).equiv (y, 0)) (D.map f)).val x := by
+  rw [D.apply_adelicSum_real y, ← map_val]
+  exact congrArg (fun g : 𝒮 V ↦ g.val x) (D.map_rho ((adelicSum E s).equiv (y, 0)) f)
 
 /-- Transport respects the insertion of a real vector: the transport of v ⊗ f is the transported
 Fock vector `D.realMap v` inserted into the transport of f. -/
@@ -488,20 +501,12 @@ lemma map_integrated (v : fockSpace (realSigns E s₁)) (f : 𝒮 V₁) :
     (realHeisenberg (realSigns E s)) D.vac_realEquiv).1]
   -- the integrands agree: `D.φ` acts on a real vector `y` by `A`, and `D.map` respects `ϱ`
   refine MeasureTheory.integral_congr_ae (.of_forall fun y ↦ ?_)
-  have h_real : (adelicSum E s₁).equiv (D.realEquiv y, 0) = D.φ ((adelicSum E s).equiv (y, 0)) := by
-    have h_zero : D.finEquiv 0 = 0 :=
-      add_left_cancel ((D.finEquiv.map_add 0 0).symm.trans (by rw [add_zero, add_zero]))
-    rw [D.apply_adelicSum (y, 0), h_zero]
-  have h_rho : σ ((V₁.ϱ ((adelicSum E s₁).equiv (D.realEquiv y, 0)) f).val (D.φ x)) =
-      (V.ϱ ((adelicSum E s).equiv (y, 0)) (D.map f)).val x := by
-    rw [h_real, ← map_val]
-    exact congrArg (fun g : 𝒮 V ↦ g.val x) (D.map_rho ((adelicSum E s).equiv (y, 0)) f)
   dsimp only
-  rw [realMap, transport_apply, smul_eq_mul, smul_eq_mul, map_mul, h_rho]
+  rw [realMap, transport_apply, smul_eq_mul, smul_eq_mul, map_mul, D.map_rho_adelicSum_real y f x]
 
-/-- For a bijection e, units u_i of a topological ring R and a continuous involution `star`,
-the topological additive isomorphism sending x to (u_i · star x_{e(i)})_i. -/
-def starCoordEquiv {ι κ R : Type*} [Ring R] [TopologicalSpace R] [ContinuousMul R] [StarRing R]
+/-- For a bijection e, units u_i of a semiring R with continuous multiplication and a continuous
+involution `star`, the topological additive isomorphism sending x to (u_i · star x_{e(i)})_i. -/
+def starCoordEquiv {ι κ R : Type*} [Semiring R] [TopologicalSpace R] [ContinuousMul R] [StarRing R]
     [ContinuousStar R] (e : κ ≃ ι) (u : κ → Rˣ) :
     (ι → R) ≃ₜ+ (κ → R) where
   toFun x i := u i * Star.star x (e i)

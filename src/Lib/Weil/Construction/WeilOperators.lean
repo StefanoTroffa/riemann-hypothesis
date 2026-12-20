@@ -1,6 +1,7 @@
 module
 
 public import TauCeti.Analysis.HeisenbergModel.OrthogonalSum
+public import TauCeti.Analysis.HeisenbergModel.Transport
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Prod
 
