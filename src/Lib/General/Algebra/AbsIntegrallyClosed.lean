@@ -46,6 +46,8 @@ class IsAbsIntegrallyClosed (A : Type*) [CommRing A] : Prop where
 
 variable {A B K : Type*} [CommRing A] [CommRing B] [Field K]
 
+/-- Identify `IsAbsIntegrallyClosed A` with `TauCeti.IsAbsolutelyIntegrallyClosed A`
+for any commutative ring `A`. -/
 private theorem isAbsIntegrallyClosed_iff_tauCeti :
     IsAbsIntegrallyClosed A ↔ TauCeti.IsAbsolutelyIntegrallyClosed A :=
   ⟨fun h ↦ ⟨h.exists_root⟩, fun h ↦ ⟨h.exists_root⟩⟩
@@ -86,7 +88,7 @@ lemma exists_root_of_coeffs_subset_range [hA : IsAbsIntegrallyClosed A] {f : A �
     (h_coeffs : (P.coeffs : Set B) ⊆ Set.range f) (hP : P.Monic) (h_deg : 0 < P.natDegree) :
     ∃ x : B, P.IsRoot x := by
   -- `P` is the image of a monic `Q` of the same degree, and `f` maps a root of `Q` to one of `P`.
-  obtain ⟨Q, rfl, hQ_deg, hQ⟩ :=
+  obtain ⟨Q, rfl, _, hQ⟩ :=
     lifts_and_natDegree_eq_and_monic ((lifts_iff_coeffs_subset_range P).2 h_coeffs) hP
   obtain ⟨x, hx⟩ := hA.exists_root Q hQ (by lia)
   exact ⟨f x, hx.map f⟩
@@ -111,6 +113,18 @@ lemma exists_pow_eq [hA : IsAbsIntegrallyClosed A] (n : ℕ) [hn : NeZero n] (a 
     ∃ x : A, x ^ n = a := by
   let := isAbsIntegrallyClosed_iff_tauCeti.mp hA
   exact TauCeti.IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq a hn.pos
+
+/-- Units in an absolutely integrally closed ring admit roots of every positive order. -/
+lemma exists_nsmul_unit [IsAbsIntegrallyClosed A] {n : ℕ} (hn : n ≠ 0) (u : Additive Aˣ) :
+    ∃ v : Additive Aˣ, n • v = u := by
+  have : NeZero n := ⟨hn⟩
+  obtain ⟨v, hv⟩ := exists_pow_eq n (u.toMul : A)
+  exact ⟨.ofMul (.ofPow _ v hn hv), Units.ext hv⟩
+
+/-- The additively written units of an absolutely integrally closed ring are divisible. -/
+noncomputable instance [IsAbsIntegrallyClosed A] : DivisibleBy (Additive Aˣ) ℤ :=
+  @AddGroup.divisibleByIntOfDivisibleByNat _ _
+    (divisibleByOfSMulRightSurj _ _ fun hn u ↦ exists_nsmul_unit hn u)
 
 /-- In a nonzero absolutely integrally closed ring `A`, for `n > 1` and any `c`, `b` in `A`, the
 equation `x ^ n - c * x = b` has a solution `x` in `A`. -/
@@ -147,13 +161,7 @@ in `A`. -/
 lemma exists_root_map_eq [hA : IsAbsIntegrallyClosed A] {f : A →+* B} [IsDomain B] {x : B}
     {P : A[X]} (hP : Monic P) (hx : P.eval₂ f x = 0) : ∃ a : A, P.IsRoot a ∧ f a = x := by
   let := isAbsIntegrallyClosed_iff_tauCeti.mp hA
-  obtain ⟨s, hs⟩ := splits_iff_exists_multiset.mp (TauCeti.IsAbsolutelyIntegrallyClosed.splits hP)
-  rw [hP.leadingCoeff, C_1, one_mul] at hs
-  -- The product of the images of the linear factors vanishes in the domain `B`.
-  obtain ⟨a, ha, hax⟩ : ∃ a ∈ s, x = f a := by
-    simpa [hs, eval₂_multiset_prod, Multiset.map_map, Function.comp_def, sub_eq_zero] using hx
-  obtain ⟨t, rfl⟩ := Multiset.exists_cons_of_mem ha
-  exact ⟨a, by rw [hs]; simp [Polynomial.IsRoot], hax.symm⟩
+  exact TauCeti.IsAbsolutelyIntegrallyClosed.exists_isRoot_of_eval₂_eq_zero f hP hx
 
 /-- If `A` is absolutely integrally closed and `f : A →+* B` is a ring map to a domain, then every
 element of `B` that is integral along `f` lies in the image of `f`. -/
