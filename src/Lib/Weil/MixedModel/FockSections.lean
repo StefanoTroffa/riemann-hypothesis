@@ -301,8 +301,9 @@ private lemma fourier_smul_realHeisenbergOp_apply {d : EuclideanSpace ℂ p → 
   have h_int : Integrable G :=
     integrable_of_hasCompactSupport (by fun_prop) d_supp.smul_right
   -- The value at `w` is a continuous linear functional, so it passes under the integral.
-  change evalCLM w (FourierTransform.fourier G b) = _
-  rw [fourier_eq, ← integral_comp_comm _ (by simp [h_int])]
+  change FourierTransform.fourier G b w = _
+  rw [← evalCLM_apply (FourierTransform.fourier G b) w, fourier_eq,
+    ← integral_comp_comm _ (by simp [h_int])]
   simp [G, fourier_eq, ← integral_const_mul, Circle.smul_def, mul_left_comm]
 
 /-- Pointwise decay of the Fourier transform of
