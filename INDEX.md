@@ -22,7 +22,7 @@ Names omit `New.`; `D` is the data. The head of `New/Reduction/MainInequality` g
 | `LFunction_ne_zero_of_primeRemainder_le` | `New/Reduction/Zeros/Criterion` | A one-sided bound for each prime d in the prescribed class, with a constant allowed to depend on d, gives a zero-free half-plane. |
 | `grh` | `New/Reduction/OneSidedBound` | No Dirichlet L-function vanishes in re s > 1/2 (s ≠ 1 for a principal character). |
 
-The prime number theorem in this table is known (Montgomery and Vaughan, Multiplicative Number Theory I, 2007, Cor. 11.19). Its proof is in `Lib/Analytic/PrimeNumberTheorem/Tauberian`, with the zero-free region from Tau Ceti's `TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ZeroFreeRegion`.
+The prime number theorem in this table is known (Montgomery and Vaughan, Multiplicative Number Theory I, 2007, Cor. 11.19). `New/Reduction/Zeros/PrimeNumberTheorem` deduces it from Tau Ceti's `TauCeti.OneSidedBound.eventually_abs_primeRemainder_le_log_rpow`.
 
 ## Steps of the argument
 
